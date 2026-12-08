@@ -27,14 +27,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      # 08/12/2026: versões que já rodam no Node 24 (as @v4/@v5 eram forçadas a ele, com aviso de descontinuação)
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
       - name: Recuperar os dados brutos já baixados
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: dados-brutos
           key: brutos-${{ github.run_id }}

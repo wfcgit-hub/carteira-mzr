@@ -122,6 +122,21 @@ TESE = dict(
 
 
 # ------------------------------------------------------------------ coleta
+def conferir(dados, destino):
+    """Recusa resposta que não serve antes de gravar: em 07/12/2026 o BCB devolveu corpo vazio para a série 433, o
+    arquivo bom do cache foi sobrescrito e a rodada caiu (JSONDecodeError). Resposta recusada conta como falha: tenta de
+    novo e, se não vier, fica a cópia guardada."""
+    if not dados.strip():
+        raise ValueError('resposta vazia')
+    if destino.suffix == '.json':
+        json.loads(dados.decode('utf-8'))
+    elif destino.suffix == '.zip':
+        if not zipfile.is_zipfile(io.BytesIO(dados)):
+            raise ValueError('arquivo zip inválido')
+    elif dados.lstrip()[:1] == b'<':
+        raise ValueError('veio uma página HTML no lugar dos dados')
+
+
 def baixar(url, destino, sempre=False, tentativas=6):
     destino.parent.mkdir(parents=True, exist_ok=True)
     if destino.exists() and not sempre:
@@ -131,7 +146,11 @@ def baixar(url, destino, sempre=False, tentativas=6):
             # o FRED não responde a clientes que não se apresentam como curl (testado em 14/11/2026)
             req = urllib.request.Request(url, headers={'User-Agent': 'curl/8.0'})
             with urllib.request.urlopen(req, timeout=180) as r:
-                destino.write_bytes(r.read())
+                dados = r.read()
+            conferir(dados, destino)
+            provisorio = destino.with_name(destino.name + '.baixando')
+            provisorio.write_bytes(dados)
+            provisorio.replace(destino)   # só troca a cópia guardada quando a nova chegou inteira
             return destino
         except Exception as erro:  # noqa: BLE001
             if k == tentativas - 1:
